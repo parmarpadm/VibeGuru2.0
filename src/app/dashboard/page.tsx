@@ -11,6 +11,7 @@ import {
   Clock,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { Navbar } from "@/components/Navbar";
 import { PlanForm, PlanFormData } from "@/components/PlanForm";
 import { PlanViewer } from "@/components/PlanViewer";
 import { ReplanPanel, ChatPanel } from "@/components/ReplanPanel";
@@ -315,34 +316,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-sm sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-            <Sparkles className="w-5 h-5 text-indigo-400" />
-            <span className="gradient-text">VibeGuru</span>
-          </Link>
-          <div className="flex items-center gap-3 text-sm">
-            {user ? (
-              <>
-                <span className="text-zinc-400 hidden sm:inline">
-                  {user.displayName || user.email}
-                </span>
-                <button
-                  onClick={() => signOut()}
-                  className="flex items-center gap-1 text-zinc-400 hover:text-white"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Sign out
-                </button>
-              </>
-            ) : (
-              <Link href="/login" className="text-indigo-400 hover:text-indigo-300">
-                Sign in
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       <main className="max-w-6xl mx-auto px-4 py-8">
         <div className="grid lg:grid-cols-3 gap-8">
@@ -362,28 +336,28 @@ export default function DashboardPage() {
             </button>
 
             {user && firebaseReady && (
-              <div className="glow-card rounded-xl p-4">
-                <h2 className="text-sm font-semibold text-zinc-300 mb-3">
+              <div className="glow-card rounded-xl p-4 border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/60 shadow-sm">
+                <h2 className="text-sm font-bold text-zinc-800 dark:text-zinc-300 mb-3">
                   Saved Plans
                 </h2>
                 {loadingPlans ? (
-                  <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
+                  <Loader2 className="w-5 h-5 animate-spin text-indigo-400 mx-auto" />
                 ) : plans.length === 0 ? (
-                  <p className="text-xs text-zinc-500">No saved plans yet.</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">No saved plans yet.</p>
                 ) : (
                   <ul className="space-y-2">
                     {plans.map((p) => (
                       <li key={p.id}>
                         <button
                           onClick={() => loadSavedPlan(p)}
-                          className={`w-full text-left text-sm p-2 rounded-lg transition-colors ${
+                          className={`w-full text-left text-sm p-2.5 rounded-xl transition-colors cursor-pointer ${
                             activePlan === p.id
-                              ? "bg-indigo-900/40 text-indigo-200"
-                              : "hover:bg-zinc-800 text-zinc-400"
+                              ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-200 border-l-4 border-indigo-500 pl-2"
+                              : "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-400"
                           }`}
                         >
-                          <span className="line-clamp-2">{p.task}</span>
-                          <span className="flex items-center gap-1 text-xs text-zinc-500 mt-1">
+                          <span className="line-clamp-2 font-semibold">{p.task}</span>
+                          <span className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-500 mt-1">
                             <Clock className="w-3 h-3" />
                             {p.deadline}
                           </span>
@@ -396,8 +370,8 @@ export default function DashboardPage() {
             )}
 
             {!user && (
-              <div className="glow-card rounded-xl p-4 text-sm text-zinc-400">
-                <Link href="/login" className="text-indigo-400 hover:text-indigo-300">
+              <div className="glow-card rounded-xl p-4 text-sm border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/60 shadow-sm text-zinc-600 dark:text-zinc-400">
+                <Link href="/login" className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">
                   Sign in with Google
                 </Link>{" "}
                 to save plans to Firebase Firestore.
@@ -407,9 +381,9 @@ export default function DashboardPage() {
 
           <div className="lg:col-span-2">
             {showForm || !planMarkdown ? (
-              <div className="glow-card rounded-2xl p-6 sm:p-8">
-                <h1 className="text-xl font-bold mb-1">Create Action Plan</h1>
-                <p className="text-sm text-zinc-400 mb-6">
+              <div className="glow-card rounded-2xl p-6 sm:p-8 border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/60 shadow-sm">
+                <h1 className="text-xl font-bold mb-1 text-zinc-900 dark:text-white">Create Action Plan</h1>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
                   Tell VibeGuru about your deadline — it will decompose, prioritize,
                   schedule, and give you a headstart.
                 </p>
@@ -418,12 +392,12 @@ export default function DashboardPage() {
             ) : (
               <div className="space-y-4">
                 {saveWarning && (
-                  <div className="rounded-lg border border-amber-700/50 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
                     {saveWarning}
                   </div>
                 )}
-                <div className="glow-card rounded-2xl p-6 sm:p-8">
-                  <h1 className="text-xl font-bold mb-4">Your Action Plan</h1>
+                <div className="glow-card rounded-2xl p-6 sm:p-8 border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/60 shadow-sm">
+                  <h1 className="text-xl font-bold mb-4 text-zinc-900 dark:text-white">Your Action Plan</h1>
                   {planMarkdown && <PlanViewer markdown={planMarkdown} />}
                 </div>
 

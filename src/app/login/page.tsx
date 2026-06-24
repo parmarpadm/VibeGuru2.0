@@ -31,9 +31,9 @@ export default function LoginPage() {
       <Navbar showAuth={false} />
 
       <main className="max-w-md mx-auto px-4 py-24">
-        <div className="glow-card rounded-2xl p-8 text-center">
-          <h1 className="text-2xl font-bold mb-2">Welcome to VibeGuru</h1>
-          <p className="text-zinc-400 text-sm mb-8">
+        <div className="glow-card rounded-2xl p-8 text-center border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/60 shadow-sm">
+          <h1 className="text-2xl font-bold mb-2 text-zinc-900 dark:text-white">Welcome to VibeGuru</h1>
+          <p className="text-zinc-600 dark:text-zinc-400 text-sm mb-8">
             Sign in to save your plans and track progress across devices.
           </p>
 
@@ -57,7 +57,7 @@ export default function LoginPage() {
           ) : (
             <button
               onClick={handleSignIn}
-              className="w-full flex items-center justify-center gap-3 bg-white hover:bg-zinc-100 text-zinc-900 font-medium py-3 rounded-xl transition-colors"
+              className="w-full flex items-center justify-center gap-3 bg-white dark:bg-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white font-semibold py-3 rounded-xl border border-zinc-200 dark:border-zinc-700 transition-colors cursor-pointer shadow-sm"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
