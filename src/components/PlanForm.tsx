@@ -37,6 +37,8 @@ export function PlanForm({ onSubmit, loading = false }: PlanFormProps) {
     await onSubmit(form);
   };
 
+  const isFormEmpty = !form.task.trim() && !form.deadline && !form.blocker.trim();
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
@@ -134,7 +136,7 @@ export function PlanForm({ onSubmit, loading = false }: PlanFormProps) {
 
       <button
         type="submit"
-        disabled={loading}
+        disabled={loading || isFormEmpty}
         className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed !text-white font-medium py-2.5 rounded-lg transition-colors cursor-pointer"
       >
         {loading ? (
