@@ -305,8 +305,8 @@ export default function LoginPage() {
             </div>
           )}
 
-          <p className="text-[10px] text-zinc-500 text-center mt-6 uppercase tracking-widest font-bold">
-            Uses Firebase Authentication
+          <p className="text-[10px] text-zinc-400 dark:text-zinc-500 text-center mt-6 uppercase tracking-widest font-semibold">
+            Secured & Powered by Firebase Authentication
           </p>
         </div>
       </main>

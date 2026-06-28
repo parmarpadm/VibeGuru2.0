@@ -15,6 +15,9 @@ import { Navbar } from "@/components/Navbar";
 import { PlanForm, PlanFormData } from "@/components/PlanForm";
 import { PlanViewer } from "@/components/PlanViewer";
 import { ReplanPanel, ChatPanel } from "@/components/ReplanPanel";
+import { HabitTracker } from "@/components/HabitTracker";
+import { RemindersWidget } from "@/components/RemindersWidget";
+import { InteractiveDemo } from "@/components/InteractiveDemo";
 import { savePlan, getUserPlans, updatePlanInDb, PlanRecord } from "@/lib/firestore";
 import { getClientTodayIso } from "@/lib/date-context";
 import { toUserFriendlyError } from "@/lib/gemini-errors";
@@ -81,6 +84,7 @@ export default function DashboardPage() {
   const [loadingPlans, setLoadingPlans] = useState(false);
   const [saveWarning, setSaveWarning] = useState<string | null>(null);
   const [constraintsHistory, setConstraintsHistory] = useState<string[]>([]);
+  const [demoOpen, setDemoOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -336,6 +340,14 @@ export default function DashboardPage() {
       <main className="max-w-6xl mx-auto px-4 py-8">
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1 space-y-4">
+            {planMeta && planMarkdown && (
+              <RemindersWidget
+                task={planMeta.task}
+                deadline={planMeta.deadline}
+                markdown={planMarkdown}
+              />
+            )}
+
             <button
               onClick={() => {
                 setShowForm(true);
@@ -344,11 +356,21 @@ export default function DashboardPage() {
                 setConstraintsHistory([]);
                 setChatMessages([]);
               }}
-              className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 rounded-lg text-sm font-medium"
+              className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 !text-white py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              New Plan
+              New Action Plan
             </button>
+
+            <button
+              onClick={() => setDemoOpen(true)}
+              className="w-full flex items-center justify-center gap-2 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-350 hover:bg-zinc-100 dark:hover:bg-zinc-800 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 text-indigo-500" />
+              Interactive Demo ⚡
+            </button>
+
+            <HabitTracker />
 
             {user && firebaseReady && (
               <div className="glow-card rounded-xl p-4 border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/60 shadow-sm">
@@ -427,6 +449,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </main>
+      <InteractiveDemo isOpen={demoOpen} onClose={() => setDemoOpen(false)} />
     </div>
   );
 }

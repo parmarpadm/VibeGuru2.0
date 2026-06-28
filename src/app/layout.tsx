@@ -27,6 +27,29 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                if (typeof window !== 'undefined' && window.fetch) {
+                  var originalFetch = window.fetch;
+                  var desc = Object.getOwnPropertyDescriptor(window, 'fetch') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), 'fetch');
+                  if (desc && !desc.writable) {
+                    Object.defineProperty(window, 'fetch', {
+                      value: originalFetch,
+                      writable: true,
+                      configurable: true
+                    });
+                  }
+                }
+              } catch (e) {
+                console.warn('Failed to define writable fetch:', e);
+              }
+            `
+          }}
+        />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
         suppressHydrationWarning

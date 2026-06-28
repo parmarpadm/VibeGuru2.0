@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Zap,
   ListChecks,
@@ -16,7 +16,8 @@ import {
   Download,
   CheckSquare,
   Sparkles,
-  AlertCircle
+  AlertCircle,
+  Loader2,
 } from "lucide-react";
 import {
   parsePlanSections,
@@ -217,12 +218,61 @@ function TaskList({
   lines,
   checkedTasks,
   onToggle,
+  masterGoal = "",
 }: {
   lines: string[];
   checkedTasks: Record<string, boolean>;
   onToggle: (text: string) => void;
+  masterGoal?: string;
 }) {
   const [view, setView] = useState<"list" | "matrix">("list");
+
+  // States for live AI sub-task execution
+  const [executionDrafts, setExecutionDrafts] = useState<Record<number, string>>({});
+  const [executingTaskId, setExecutingTaskId] = useState<number | null>(null);
+  const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+
+  const handleExecuteTask = async (id: number, name: string, quadrant: string, time: string) => {
+    if (expandedTaskId === id) {
+      setExpandedTaskId(null);
+      return;
+    }
+
+    if (executionDrafts[id]) {
+      setExpandedTaskId(id);
+      return;
+    }
+
+    setExecutingTaskId(id);
+    try {
+      const res = await fetch("/api/execute-task", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taskName: name,
+          masterGoal,
+          quadrant,
+          timeEstimate: time,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to generate assets");
+      
+      setExecutionDrafts((prev) => ({ ...prev, [id]: data.result }));
+      setExpandedTaskId(id);
+    } catch (err: any) {
+      alert(`Could not generate starting assets: ${err.message || err}`);
+    } finally {
+      setExecutingTaskId(null);
+    }
+  };
+
+  const handleCopyCode = (id: number, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
 
   // Parse lines
   const parsedTasks = lines.map((line, idx) => {
@@ -264,25 +314,61 @@ function TaskList({
         {tasks.length === 0 ? (
           <p className="text-xs text-zinc-400 dark:text-zinc-600 italic py-4 text-center">No tasks assigned here</p>
         ) : (
-          <div className="space-y-2 flex-1">
+          <div className="space-y-3 flex-1">
             {tasks.map((t) => (
-              <label
+              <div
                 key={t.id}
-                className="flex items-start gap-2.5 p-2 rounded-lg bg-white dark:bg-zinc-950/40 hover:bg-zinc-100 dark:hover:bg-zinc-950/80 border border-zinc-200/60 dark:border-zinc-900/50 cursor-pointer select-none transition-colors"
+                className="flex flex-col rounded-xl bg-white dark:bg-zinc-950/40 border border-zinc-200/60 dark:border-zinc-900/50 shadow-sm transition-all overflow-hidden"
               >
-                <input
-                  type="checkbox"
-                  checked={t.completed}
-                  onChange={() => onToggle(t.clean)}
-                  className="mt-1 h-4 w-4 rounded border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-medium leading-tight ${t.completed ? "line-through text-zinc-400 dark:text-zinc-500" : "text-zinc-800 dark:text-zinc-200"}`}>
-                    {t.name}
-                  </p>
-                  {t.time && <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">{t.time}</p>}
+                <div className="flex items-start gap-2.5 p-2.5">
+                  <input
+                    type="checkbox"
+                    checked={t.completed}
+                    onChange={() => onToggle(t.clean)}
+                    className="mt-1 h-4 w-4 rounded border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer flex-shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 pr-1">
+                    <p className={`text-xs font-medium leading-tight ${t.completed ? "line-through text-zinc-400 dark:text-zinc-500" : "text-zinc-800 dark:text-zinc-200"}`}>
+                      {t.name}
+                    </p>
+                    {t.time && <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">{t.time}</p>}
+                  </div>
+                  <button
+                    onClick={() => handleExecuteTask(t.id, t.name, t.quadrant, t.time)}
+                    disabled={executingTaskId !== null && executingTaskId !== t.id}
+                    className={`p-1 rounded transition-colors cursor-pointer flex-shrink-0 ${
+                      expandedTaskId === t.id
+                        ? "bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-400"
+                        : "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-indigo-500"
+                    }`}
+                    title="VibeGuru AI Execution: Click to generate code boilerplates or documents for this milestone"
+                  >
+                    {executingTaskId === t.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                  </button>
                 </div>
-              </label>
+
+                {/* Expanded AI assets */}
+                {expandedTaskId === t.id && executionDrafts[t.id] && (
+                  <div className="px-3 pb-3 pt-2 bg-indigo-50/20 dark:bg-indigo-950/10 border-t border-zinc-150 dark:border-zinc-800 text-[11px] space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-indigo-600 dark:text-indigo-400">VibeGuru AI Starting Material:</span>
+                      <button
+                        onClick={() => handleCopyCode(t.id, executionDrafts[t.id])}
+                        className="text-[10px] bg-white dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold hover:bg-zinc-50 cursor-pointer"
+                      >
+                        {copiedId === t.id ? "Copied!" : "Copy"}
+                      </button>
+                    </div>
+                    <pre className="p-2 bg-zinc-950/5 dark:bg-zinc-950 border border-zinc-150 dark:border-zinc-900 text-zinc-800 dark:text-zinc-350 max-h-48 rounded overflow-auto font-mono whitespace-pre-wrap leading-relaxed">
+                      {executionDrafts[t.id]}
+                    </pre>
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         )}
@@ -336,32 +422,74 @@ function TaskList({
         </button>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {parsedTasks.map((t, i) => (
-          <label
+          <div
             key={t.id}
-            className="flex items-center gap-3 bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/80 cursor-pointer select-none transition-colors shadow-sm dark:shadow-none"
+            className="flex flex-col bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:shadow-sm dark:shadow-none transition-all overflow-hidden"
           >
-            <input
-              type="checkbox"
-              checked={t.completed}
-              onChange={() => onToggle(t.clean)}
-              className="h-4 w-4 rounded border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-            />
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-50 dark:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center justify-center">
-              {i + 1}
-            </span>
-            <span className={`text-sm flex-1 leading-snug ${t.completed ? "line-through text-zinc-400 dark:text-zinc-500" : "text-zinc-800 dark:text-zinc-200"}`}>
-              {t.name} {t.time && <span className="text-xs text-zinc-500 dark:text-zinc-400 ml-1.5">({t.time})</span>}
-            </span>
-            {t.quadrant && (
-              <span
-                className={`flex-shrink-0 text-xs px-2 py-0.5 rounded-full border ${getQuadrantColor(t.quadrant)}`}
-              >
-                {t.quadrant}
+            <div className="flex items-center gap-3 p-3">
+              <input
+                type="checkbox"
+                checked={t.completed}
+                onChange={() => onToggle(t.clean)}
+                className="h-4.5 w-4.5 rounded border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer flex-shrink-0"
+              />
+              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-50 dark:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 text-xs font-bold flex items-center justify-center">
+                {i + 1}
               </span>
+              <span className={`text-sm flex-1 leading-snug pr-2 ${t.completed ? "line-through text-zinc-400 dark:text-zinc-500" : "text-zinc-800 dark:text-zinc-200"}`}>
+                {t.name} {t.time && <span className="text-xs text-zinc-500 dark:text-zinc-400 ml-1.5">({t.time})</span>}
+              </span>
+              
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {t.quadrant && (
+                  <span
+                    className={`text-xs px-2 py-0.5 rounded-full border ${getQuadrantColor(t.quadrant)}`}
+                  >
+                    {t.quadrant}
+                  </span>
+                )}
+                <button
+                  onClick={() => handleExecuteTask(t.id, t.name, t.quadrant, t.time)}
+                  disabled={executingTaskId !== null && executingTaskId !== t.id}
+                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                    expandedTaskId === t.id
+                      ? "bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-400"
+                      : "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-indigo-500"
+                  }`}
+                  title="Auto-Execute Task: Get code starter templates or concrete checklists instantly from VibeGuru"
+                >
+                  {executingTaskId === t.id ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Live AI execution code/assets container */}
+            {expandedTaskId === t.id && executionDrafts[t.id] && (
+              <div className="px-4 pb-4 pt-2.5 bg-indigo-50/20 dark:bg-indigo-950/10 border-t border-zinc-150 dark:border-zinc-850 text-xs space-y-2">
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+                    VibeGuru AI Starting Material
+                  </span>
+                  <button
+                    onClick={() => handleCopyCode(t.id, executionDrafts[t.id])}
+                    className="text-[10px] bg-white dark:bg-zinc-850 border border-zinc-200 dark:border-zinc-700 px-2 py-1 rounded font-bold hover:bg-zinc-50 cursor-pointer"
+                  >
+                    {copiedId === t.id ? "Copied Boilerplate!" : "Copy Boilerplate"}
+                  </button>
+                </div>
+                <pre className="p-3 bg-zinc-950 text-zinc-300 border border-zinc-800 rounded-lg overflow-x-auto font-mono whitespace-pre-wrap leading-relaxed max-h-64">
+                  {executionDrafts[t.id]}
+                </pre>
+              </div>
             )}
-          </label>
+          </div>
         ))}
       </div>
     </div>
@@ -496,17 +624,22 @@ export function PlanViewer({ markdown, className = "", compact = false }: PlanVi
   const gap = compact ? "space-y-3" : "space-y-5";
 
   // --- STATE FOR INTERACTIVE CHECKLIST ---
-  const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>(() => {
+  const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
     if (typeof window !== "undefined") {
       try {
         const saved = localStorage.getItem(`vibeguru_completed_${markdown.slice(0, 80)}`);
-        return saved ? JSON.parse(saved) : {};
+        if (saved) {
+          setCheckedTasks(JSON.parse(saved));
+        } else {
+          setCheckedTasks({});
+        }
       } catch {
-        return {};
+        setCheckedTasks({});
       }
     }
-    return {};
-  });
+  }, [markdown]);
 
   const toggleTask = (taskText: string) => {
     const updated = { ...checkedTasks, [taskText]: !checkedTasks[taskText] };
@@ -581,7 +714,12 @@ export function PlanViewer({ markdown, className = "", compact = false }: PlanVi
 
       {tasks && (
         <SectionCard icon={ListChecks} title="Your Tasks" accent="text-indigo-600 dark:text-indigo-400">
-          <TaskList lines={tasks.lines} checkedTasks={checkedTasks} onToggle={toggleTask} />
+          <TaskList
+            lines={tasks.lines}
+            checkedTasks={checkedTasks}
+            onToggle={toggleTask}
+            masterGoal={overview ? overview.lines.map(stripMarkdown).join(" ") : ""}
+          />
         </SectionCard>
       )}
 

@@ -241,8 +241,7 @@ html.light .border-zinc-900\/50 {
 }
 
 html.light .text-zinc-200,
-html.light .text-zinc-300,
-html.light .text-white {
+html.light .text-zinc-300 {
   color: var(--color-foreground) !important;
 }
 
