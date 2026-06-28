@@ -83,6 +83,12 @@ export default function DashboardPage() {
   const [constraintsHistory, setConstraintsHistory] = useState<string[]>([]);
 
   useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
+
+  useEffect(() => {
     if (user && firebaseReady) {
       setLoadingPlans(true);
       getUserPlans(user.uid)
@@ -91,6 +97,15 @@ export default function DashboardPage() {
         .finally(() => setLoadingPlans(false));
     }
   }, [user, firebaseReady]);
+
+  if (authLoading || (!user && !authLoading)) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground gap-3">
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-600 dark:text-indigo-400" />
+        <p className="text-xs text-zinc-500 font-medium">Checking authentication...</p>
+      </div>
+    );
+  }
 
   const handleGenerate = async (data: PlanFormData) => {
     setGenerating(true);
